@@ -1,0 +1,106 @@
+<resources>
+    <string name="app_name">La Luna Studio</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">Studio</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_brand_kit">Brand Kit</string>
+
+    <!-- Studio Header & Hero -->
+    <string name="studio_brand_subtitle">GRILL + CAFE • CATARMAN, CAMIGUIN</string>
+    <string name="studio_hero_script">Crafted for Cravings</string>
+    <string name="studio_hero_title">POSTER STUDIO</string>
+    <string name="studio_hero_desc">Upload your real dish or type /poster to design branded LaLuna social graphics.</string>
+
+    <!-- Photo Input -->
+    <string name="photo_section_title">Dish or Drink Photo</string>
+    <string name="photo_section_optional">Optional • Strict Integrity Lock</string>
+    <string name="photo_pick_cta">Add Real Food or Drink Photo</string>
+    <string name="photo_pick_sub">Zero alterations — keeps exact toppings, portions &amp; plating</string>
+    <string name="photo_change_cta">Change Photo</string>
+    <string name="photo_remove_cd">Remove selected photo</string>
+    <string name="photo_integrity_badge">Real Food Integrity Locked</string>
+    <string name="photo_integrity_hint">Studio lighting &amp; wood tabletop blend only — your exact dish stays untouched.</string>
+
+    <!-- Command / Prompt Input -->
+    <string name="prompt_section_title">Command or Promo Concept</string>
+    <string name="prompt_placeholder">/poster Sizzling Pork Sisig with egg &amp; iced caramel latte…</string>
+    <string name="prompt_helper_slash">Supports /poster commands, menu items, daily specials, or Taglish hooks.</string>
+    <string name="prompt_empty_slash_notice">Paste a photo of your food/drink or describe the menu item after /poster so we can design your graphic!</string>
+
+    <!-- Archetypes -->
+    <string name="archetype_section_title">Poster Archetype</string>
+    <string name="archetype_beverage_title">Signature Beverage</string>
+    <string name="archetype_beverage_sub">Milk teas, iced coffee, layered lattes + cup logo</string>
+    <string name="archetype_combo_title">Loaded Combo</string>
+    <string name="archetype_combo_sub">Nachos, burgers &amp; savory dish + iced drink</string>
+    <string name="archetype_sizzling_title">Sizzling Savory</string>
+    <string name="archetype_sizzling_sub">Steaming cast-iron sisig, grilled meats &amp; skewers</string>
+    <string name="archetype_comfort_title">Comfort Dining</string>
+    <string name="archetype_comfort_sub">Plated pasta, entrees &amp; coastal twilight ambiance</string>
+    <string name="archetype_evening_title">Evening Spot</string>
+    <string name="archetype_evening_sub">Patio hangouts, facade &amp; warm string lights</string>
+
+    <!-- Format & Options -->
+    <string name="format_section_title">Format &amp; Brand Options</string>
+    <string name="option_cup_marking">Vertical Cup Logo</string>
+    <string name="option_taglish">Taglish Flavor</string>
+    <string name="option_extended_footer">Extended Contact</string>
+    <string name="option_model_fast">Fast Studio</string>
+    <string name="option_model_pro">Pro Typography</string>
+
+    <!-- Generate Action & Progress -->
+    <string name="action_generate_poster">Generate LaLuna Poster</string>
+    <string name="action_generating">Designing Poster…</string>
+    <string name="stage_analyzing">Step 1/2 • Analyzing dish &amp; writing LaLuna copy…</string>
+    <string name="stage_rendering">Step 2/2 • Synthesizing studio poster with brand kit (30–60s)…</string>
+    <string name="stage_saving">Finishing &amp; saving to Studio Gallery…</string>
+    <string name="action_retry">Try Again</string>
+    <string name="action_dismiss">Dismiss</string>
+
+    <!-- Result & Detail -->
+    <string name="result_ready_badge">READY TO POST</string>
+    <string name="result_caption_title">Facebook &amp; Instagram Caption</string>
+    <string name="action_copy_caption">Copy Caption</string>
+    <string name="action_save_photos">Save to Photos</string>
+    <string name="action_share_poster">Share</string>
+    <string name="action_remix_layout">New Layout</string>
+    <string name="action_delete_poster">Delete Poster</string>
+    <string name="action_close_cd">Close</string>
+    <string name="action_zoom_cd">View poster full screen</string>
+    <string name="snackbar_caption_copied">Caption copied — ready to paste on FB or IG!</string>
+    <string name="snackbar_saved_photos">Poster saved to Pictures/LaLunaPosters!</string>
+    <string name="snackbar_save_failed">Could not save poster to Photos.</string>
+    <string name="snackbar_hex_copied">Color code copied!</string>
+    <string name="snackbar_asset_updated">Official brand asset updated!</string>
+    <string name="snackbar_asset_reset">Reset to bundled LaLuna asset.</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">Studio Gallery</string>
+    <string name="gallery_subtitle">Your ready-to-post LaLuna promotional graphics</string>
+    <string name="gallery_empty_title">No Posters Yet</string>
+    <string name="gallery_empty_desc">Upload a photo of a sizzling dish or signature iced drink in Studio to create your first branded LaLuna poster.</string>
+    <string name="gallery_empty_cta">Open Poster Studio</string>
+
+    <!-- Brand Kit -->
+    <string name="brand_kit_title">LaLuna Brand Kit</string>
+    <string name="brand_kit_subtitle">Locked assets, palette &amp; footer automatically injected into every poster</string>
+    <string name="brand_assets_section">Locked Reference Assets</string>
+    <string name="brand_asset_logo_title">Official Locked Logo</string>
+    <string name="brand_asset_logo_desc">Golden neon crescent moon + flame, split green "la" &amp; orange "Luna", GRILL + CAFE</string>
+    <string name="brand_asset_theme_title">Master Poster Theme</string>
+    <string name="brand_asset_theme_desc">Moody tropical cafe lighting, golden halo arc, script + serif hierarchy &amp; rustic wood</string>
+    <string name="brand_asset_cup_title">Vertical Cup Marking</string>
+    <string name="brand_asset_cup_desc">Vertical deep green "la" over warm flame orange "Luna" on all cold drink cups</string>
+    <string name="brand_asset_replace">Replace</string>
+    <string name="brand_asset_reset">Reset</string>
+    <string name="brand_asset_custom_badge">Custom File</string>
+    <string name="brand_asset_bundled_badge">Official</string>
+    <string name="brand_palette_section">Brand Color Palette</string>
+    <string name="brand_footer_section">Standardized Footer Bar</string>
+    <string name="brand_footer_row1">FB Messenger: laluna.cmg | Poblacion, Catarman, Camiguin</string>
+    <string name="brand_footer_row2">11:00 AM – 9:00 PM</string>
+    <string name="brand_footer_extended">Purok 1 Poblacion Catarman, Camiguin Philippines 9104 • Phone: 0975 406 0080 • FB: La Luna Grill &amp; Cafe</string>
+    <string name="brand_integrity_section">Strict Food &amp; Drink Integrity Rules</string>
+    <string name="brand_integrity_body">Uploaded menu photos never lose their authentic ingredients, toppings, garnishes, portion counts, or plating. AI elevates lighting, gloss, natural steam or condensation, and blends your real dish onto LaLuna\'s rustic wooden tabletop.</string>
+</resources>

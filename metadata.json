@@ -1,0 +1,6 @@
+{
+  "name": "La Luna Studio",
+  "description": "AI promotional poster generator and brand studio for LaLuna Grill + Cafe in Catarman, Camiguin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
