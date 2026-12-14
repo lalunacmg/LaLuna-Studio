@@ -196,7 +196,11 @@ private fun LaLunaStudioApp(
                                 onToggleExtendedFooter = viewModel::onToggleExtendedFooter,
                                 onQualityModelSelected = viewModel::onQualityModelSelected,
                                 onGenerateClick = { viewModel.generatePoster(forceNextLayoutVariation = false) },
-                                onDismissError = viewModel::dismissGenerationError
+                                onDismissError = viewModel::dismissGenerationError,
+                                onCopyCaption = { caption ->
+                                    clipboard.setText(AnnotatedString(caption))
+                                    showMessage(captionCopiedMsg)
+                                }
                             )
                             AppTab.GALLERY -> GalleryScreen(
                                 posters = uiState.savedPosters,

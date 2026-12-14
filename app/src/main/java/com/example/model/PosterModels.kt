@@ -99,6 +99,7 @@ enum class ImageQualityModel(
     val modelName: String,
     @StringRes val labelRes: Int
 ) {
+    LITE("gemini-3.1-flash-lite-image", R.string.option_model_lite),
     FAST("gemini-nano-banana-2.1", R.string.option_model_fast),
     PRO("gemini-3-pro-image", R.string.option_model_pro)
 }
@@ -203,5 +204,10 @@ sealed interface GenerationUiState {
     data object AnalyzingCopy : GenerationUiState
     data class RenderingPoster(val plan: PosterCopyPlan) : GenerationUiState
     data class Success(val poster: SavedPoster, val plan: PosterCopyPlan) : GenerationUiState
-    data class Error(val message: String) : GenerationUiState
+    data class Error(
+        val message: String,
+        val detail: String? = null,
+        val isQuotaOrBillingError: Boolean = false,
+        val partialPlan: PosterCopyPlan? = null
+    ) : GenerationUiState
 }

@@ -168,37 +168,52 @@ class PosterStudioViewModel(application: Application) : AndroidViewModel(applica
         }
 
         viewModelScope.launch {
+            var completedCopyPlan: com.example.model.PosterCopyPlan? = null
             try {
-                val userPhotoBitmap = current.selectedPhotoUri?.let { uri ->
-                    storageRepository.decodeScaledBitmapFromUri(uri, maxDimension = 1280)
+                // Token-efficient resolution cuts input token load while preserving full dish detail
+                val analysisPhotoBitmap = current.selectedPhotoUri?.let { uri ->
+                    storageRepository.decodeScaledBitmapFromUri(uri, maxDimension = 768)
                 }
 
                 // Stage 1: Analyze real dish photo & craft LaLuna typography + caption
                 val copyPlan = posterEngine.planPosterCopy(
                     userPrompt = current.promptText,
                     archetype = current.selectedArchetype,
-                    userPhotoBitmap = userPhotoBitmap,
+                    userPhotoBitmap = analysisPhotoBitmap,
                     includeCupMarking = current.includeCupMarking,
                     includeTaglish = current.includeTaglish,
                     extendedFooter = current.extendedFooter,
                     variationIndex = nextVariation
                 )
+                completedCopyPlan = copyPlan
 
                 _uiState.update {
                     it.copy(generationState = GenerationUiState.RenderingPoster(copyPlan))
                 }
 
-                // Load locked official brand reference assets (bundled or custom-replaced)
-                val logoBitmap = storageRepository.loadBrandAssetBitmap(BrandAssetType.OFFICIAL_LOGO)
-                val themeBitmap = storageRepository.loadBrandAssetBitmap(BrandAssetType.MASTER_THEME)
+                // Load locked official brand reference assets at compact 512px to stay well within TPM limits
+                val logoBitmap = storageRepository.loadBrandAssetBitmap(
+                    BrandAssetType.OFFICIAL_LOGO,
+                    maxDimension = 512
+                )
+                val themeBitmap = storageRepository.loadBrandAssetBitmap(
+                    BrandAssetType.MASTER_THEME,
+                    maxDimension = 512
+                )
                 val needsCupMarking = current.includeCupMarking || copyPlan.hasColdDrink
                 val cupBitmap = if (needsCupMarking) {
-                    storageRepository.loadBrandAssetBitmap(BrandAssetType.CUP_MARKING)
+                    storageRepository.loadBrandAssetBitmap(
+                        BrandAssetType.CUP_MARKING,
+                        maxDimension = 512
+                    )
                 } else {
                     null
                 }
+                val synthesisPhotoBitmap = current.selectedPhotoUri?.let { uri ->
+                    storageRepository.decodeScaledBitmapFromUri(uri, maxDimension = 1024)
+                }
 
-                // Stage 2: Synthesize branded ready-to-post poster
+                // Stage 2: Synthesize branded ready-to-post poster (with automatic model failover)
                 val generatedBitmap = posterEngine.synthesizePosterImage(
                     plan = copyPlan,
                     archetype = current.selectedArchetype,
@@ -208,7 +223,7 @@ class PosterStudioViewModel(application: Application) : AndroidViewModel(applica
                     logoBitmap = logoBitmap,
                     themeBitmap = themeBitmap,
                     cupMarkingBitmap = cupBitmap,
-                    userPhotoBitmap = userPhotoBitmap
+                    userPhotoBitmap = synthesisPhotoBitmap
                 )
 
                 val savedPoster = storageRepository.saveGeneratedPoster(
@@ -223,7 +238,7 @@ class PosterStudioViewModel(application: Application) : AndroidViewModel(applica
                     featureHighlights = copyPlan.featureHighlights,
                     socialCaption = copyPlan.socialCaption,
                     hasCupMarking = needsCupMarking,
-                    usedCustomPhoto = userPhotoBitmap != null
+                    usedCustomPhoto = synthesisPhotoBitmap != null
                 )
 
                 val allPosters = storageRepository.loadSavedPosters()
@@ -240,7 +255,8 @@ class PosterStudioViewModel(application: Application) : AndroidViewModel(applica
                 _uiState.update {
                     it.copy(
                         generationState = GenerationUiState.Error(
-                            "Poster synthesis timed out after 60 seconds. Please check your connection and try again."
+                            message = "Poster synthesis timed out after 60 seconds. Please check your connection and try again.",
+                            partialPlan = completedCopyPlan
                         )
                     )
                 }
@@ -249,7 +265,10 @@ class PosterStudioViewModel(application: Application) : AndroidViewModel(applica
                 _uiState.update {
                     it.copy(
                         generationState = GenerationUiState.Error(
-                            "AI image generation quota or rate limit was reached. Please wait a moment and try again."
+                            message = "Gemini image generation quota was exceeded.",
+                            detail = e.localizedMessage,
+                            isQuotaOrBillingError = true,
+                            partialPlan = completedCopyPlan
                         )
                     )
                 }
@@ -257,10 +276,22 @@ class PosterStudioViewModel(application: Application) : AndroidViewModel(applica
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Poster generation failed", e)
+                val rawMessage = e.localizedMessage.orEmpty()
+                val looksLikeQuota = rawMessage.contains("quota", ignoreCase = true) ||
+                    rawMessage.contains("429") ||
+                    rawMessage.contains("resource_exhausted", ignoreCase = true) ||
+                    rawMessage.contains("billing", ignoreCase = true)
                 _uiState.update {
                     it.copy(
                         generationState = GenerationUiState.Error(
-                            e.localizedMessage ?: "Poster generation failed. Please try again."
+                            message = if (looksLikeQuota) {
+                                "Gemini image generation quota was exceeded."
+                            } else {
+                                rawMessage.ifBlank { "Poster generation failed. Please try again." }
+                            },
+                            detail = rawMessage.takeIf { it.isNotBlank() && looksLikeQuota },
+                            isQuotaOrBillingError = looksLikeQuota,
+                            partialPlan = completedCopyPlan
                         )
                     )
                 }

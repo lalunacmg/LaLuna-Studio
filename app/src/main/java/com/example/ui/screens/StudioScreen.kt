@@ -118,6 +118,7 @@ fun StudioScreen(
     onQualityModelSelected: (ImageQualityModel) -> Unit,
     onGenerateClick: () -> Unit,
     onDismissError: () -> Unit,
+    onCopyCaption: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val brand = LocalLaLunaBrandColors.current
@@ -173,9 +174,10 @@ fun StudioScreen(
                         }
                         is GenerationUiState.Error -> {
                             GenerationErrorCard(
-                                message = state.message,
+                                error = state,
                                 onRetry = onGenerateClick,
                                 onDismiss = onDismissError,
+                                onCopyCaption = onCopyCaption,
                                 modifier = Modifier.padding(horizontal = 20.dp)
                             )
                         }
@@ -1052,60 +1054,148 @@ private fun GeneratingProgressCard(
 
 @Composable
 private fun GenerationErrorCard(
-    message: String,
+    error: GenerationUiState.Error,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    onCopyCaption: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-        modifier = modifier.fillMaxWidth()
+    val brand = LocalLaLunaBrandColors.current
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.ErrorOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag("dismiss_error_button")
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.action_dismiss),
-                        color = MaterialTheme.colorScheme.onErrorContainer
+                    Icon(
+                        imageVector = Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = if (error.isQuotaOrBillingError) {
+                                stringResource(R.string.error_quota_blaze_title)
+                            } else {
+                                error.message
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        if (error.isQuotaOrBillingError) {
+                            Text(
+                                text = stringResource(R.string.error_quota_blaze_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.88f)
+                            )
+                        }
+                        if (!error.detail.isNullOrBlank()) {
+                            Text(
+                                text = error.detail,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.72f),
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    modifier = Modifier.testTag("retry_generate_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(text = stringResource(R.string.action_retry))
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("dismiss_error_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_dismiss),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = onRetry,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        modifier = Modifier.testTag("retry_generate_button")
+                    ) {
+                        Text(text = stringResource(R.string.action_retry))
+                    }
+                }
+            }
+        }
+
+        val partialPlan = error.partialPlan
+        if (partialPlan != null) {
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = brand.charredWood),
+                border = BorderStroke(1.dp, brand.amberGold.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.partial_plan_ready_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = brand.amberSoft
+                        )
+                        if (partialPlan.socialCaption.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = { onCopyCaption(partialPlan.socialCaption) },
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, brand.flameOrange.copy(alpha = 0.6f)),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.testTag("copy_partial_caption_button")
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_copy_caption),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = brand.flameBright
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "${partialPlan.scriptHeadline} — ${partialPlan.serifCategory}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = PlayfairDisplayFontFamily
+                        ),
+                        color = brand.warmIvory
+                    )
+                    if (partialPlan.socialCaption.isNotBlank()) {
+                        Text(
+                            text = partialPlan.socialCaption,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = brand.latteMuted
+                        )
+                    }
                 }
             }
         }

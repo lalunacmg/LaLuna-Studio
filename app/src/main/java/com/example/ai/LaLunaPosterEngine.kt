@@ -224,17 +224,6 @@ class LaLunaPosterEngine {
         cupMarkingBitmap: Bitmap?,
         userPhotoBitmap: Bitmap?
     ): Bitmap {
-        val imageModel = Firebase.ai.generativeModel(
-            modelName = qualityModel.modelName,
-            generationConfig = generationConfig {
-                responseModalities = listOf(ResponseModality.IMAGE)
-                imageConfig = ImageConfig.builder()
-                    .setAspectRatio(aspectRatio.toSdkAspectRatio())
-                    .setImageSize(ImageSize.SIZE_1K)
-                    .build()
-            }
-        )
-
         val shouldApplyCupMarking = plan.hasColdDrink && cupMarkingBitmap != null
         val posterPrompt = buildPosterSynthesisPrompt(
             plan = plan,
@@ -260,19 +249,85 @@ class LaLunaPosterEngine {
             text(posterPrompt)
         }
 
-        val response = withTimeout(IMAGE_GEN_TIMEOUT_MS) {
-            imageModel.generateContent(multimodalRequest)
+        // Fail over across supported Nano Banana image models on transient quota/429/503/timeout
+        val candidateModels = when (qualityModel) {
+            ImageQualityModel.PRO -> listOf(
+                ImageQualityModel.PRO.modelName,
+                ImageQualityModel.FAST.modelName,
+                ImageQualityModel.LITE.modelName
+            )
+            ImageQualityModel.FAST -> listOf(
+                ImageQualityModel.FAST.modelName,
+                ImageQualityModel.LITE.modelName
+            )
+            ImageQualityModel.LITE -> listOf(
+                ImageQualityModel.LITE.modelName,
+                ImageQualityModel.FAST.modelName
+            )
         }
 
-        val imagePart = response.candidates
-            .firstOrNull()
-            ?.content
-            ?.parts
-            ?.filterIsInstance<ImagePart>()
-            ?.firstOrNull()
+        var lastError: Exception? = null
+        for ((index, modelName) in candidateModels.withIndex()) {
+            try {
+                val imageModel = createImageModel(modelName, aspectRatio)
+                val response = withTimeout(IMAGE_GEN_TIMEOUT_MS) {
+                    imageModel.generateContent(multimodalRequest)
+                }
+                val imagePart = response.candidates
+                    .firstOrNull()
+                    ?.content
+                    ?.parts
+                    ?.filterIsInstance<ImagePart>()
+                    ?.firstOrNull()
 
-        return imagePart?.image
-            ?: throw IllegalStateException("No poster image was returned by the model. Please try again.")
+                val bitmap = imagePart?.image
+                if (bitmap != null) {
+                    return bitmap
+                }
+                lastError = IllegalStateException("No poster image was returned by $modelName.")
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                lastError = e
+                Log.w(TAG, "Image model $modelName timed out; trying fallback if available", e)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (!isTransientAiFailure(e)) {
+                    throw e
+                }
+                Log.w(TAG, "Image model $modelName hit quota/transient failure; trying fallback if available", e)
+                if (index < candidateModels.lastIndex) {
+                    kotlinx.coroutines.delay(1_200L)
+                }
+            }
+        }
+
+        throw lastError
+            ?: IllegalStateException("No poster image was returned by the model. Please try again.")
+    }
+
+    private fun createImageModel(
+        modelName: String,
+        aspectRatio: PosterAspectRatio
+    ): GenerativeModel {
+        val config = generationConfig {
+            responseModalities = listOf(ResponseModality.IMAGE)
+            imageConfig = ImageConfig.builder()
+                .setAspectRatio(aspectRatio.toSdkAspectRatio())
+                .setImageSize(ImageSize.SIZE_1K)
+                .build()
+            if (modelName == ImageQualityModel.FAST.modelName) {
+                // gemini-nano-banana-2.1 supports MINIMAL thinking for lower token usage and faster output
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = ThinkingLevel.MINIMAL
+                }
+            }
+        }
+        return Firebase.ai.generativeModel(
+            modelName = modelName,
+            generationConfig = config
+        )
     }
 
     private fun buildPosterSynthesisPrompt(
