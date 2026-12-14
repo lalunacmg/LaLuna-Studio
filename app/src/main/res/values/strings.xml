@@ -46,9 +46,10 @@
     <string name="option_cup_marking">Vertical Cup Logo</string>
     <string name="option_taglish">Taglish Flavor</string>
     <string name="option_extended_footer">Extended Contact</string>
-    <string name="option_model_lite">Lite (High-Vol)</string>
-    <string name="option_model_fast">Fast Studio</string>
-    <string name="option_model_pro">Pro Type</string>
+    <string name="option_model_lite">Lite</string>
+    <string name="option_model_fast">NB 2.1</string>
+    <string name="option_model_nb3">NB 3</string>
+    <string name="option_model_pro">Pro</string>
 
     <!-- Generate Action & Progress -->
     <string name="action_generate_poster">Generate LaLuna Poster</string>
@@ -107,4 +108,16 @@
     <string name="brand_footer_extended">Purok 1 Poblacion Catarman, Camiguin Philippines 9104 • Phone: 0975 406 0080 • FB: La Luna Grill &amp; Cafe</string>
     <string name="brand_integrity_section">Strict Food &amp; Drink Integrity Rules</string>
     <string name="brand_integrity_body">Uploaded menu photos never lose their authentic ingredients, toppings, garnishes, portion counts, or plating. AI elevates lighting, gloss, natural steam or condensation, and blends your real dish onto LaLuna\'s rustic wooden tabletop.</string>
+
+    <!-- Authentication & Account -->
+    <string name="auth_welcome_title">Sign in to La Luna Studio</string>
+    <string name="auth_welcome_desc">Use your Google account to access LaLuna Grill + Cafe\'s AI poster generator, brand kit, and studio gallery.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_checking_session">Checking session…</string>
+    <string name="auth_signed_in_as">Signed in as</string>
+    <string name="auth_account_section">Account</string>
+    <string name="auth_sign_out">Sign Out</string>
+    <string name="auth_account_menu_cd">Open account details</string>
+    <string name="snackbar_signed_out">Signed out of your Google account.</string>
 </resources>

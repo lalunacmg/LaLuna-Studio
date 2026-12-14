@@ -43,6 +43,7 @@ data class StudioUiState(
     val includeTaglish: Boolean = true,
     val extendedFooter: Boolean = false,
     val qualityModel: ImageQualityModel = ImageQualityModel.FAST,
+    val hasVerifiedGeminiClaim: Boolean = false,
     val slashPromptHintVisible: Boolean = false,
     val variationCounter: Int = 0,
     val generationState: GenerationUiState = GenerationUiState.Idle,
@@ -133,6 +134,18 @@ class PosterStudioViewModel(application: Application) : AndroidViewModel(applica
 
     fun onQualityModelSelected(model: ImageQualityModel) {
         _uiState.update { it.copy(qualityModel = model) }
+    }
+
+    fun refreshAuthEntitlement(user: com.google.firebase.auth.FirebaseUser) {
+        viewModelScope.launch {
+            val verified = com.example.auth.checkVerifiedSubscriptionClaim(user)
+            _uiState.update { current ->
+                current.copy(
+                    hasVerifiedGeminiClaim = verified,
+                    qualityModel = if (verified) ImageQualityModel.NANO_BANANA_3 else current.qualityModel
+                )
+            }
+        }
     }
 
     fun openPosterDetail(poster: SavedPoster) {

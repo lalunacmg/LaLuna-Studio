@@ -119,6 +119,9 @@ fun StudioScreen(
     onGenerateClick: () -> Unit,
     onDismissError: () -> Unit,
     onCopyCaption: (String) -> Unit,
+    userPhotoUrl: String? = null,
+    userDisplayName: String? = null,
+    onAccountClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val brand = LocalLaLunaBrandColors.current
@@ -148,7 +151,11 @@ fun StudioScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item(key = "hero_banner") {
-                StudioHeroBanner()
+                StudioHeroBanner(
+                    userPhotoUrl = userPhotoUrl,
+                    userDisplayName = userDisplayName,
+                    onAccountClick = onAccountClick
+                )
             }
 
             item(key = "generation_status") {
@@ -286,7 +293,11 @@ fun StudioScreen(
 }
 
 @Composable
-private fun StudioHeroBanner() {
+private fun StudioHeroBanner(
+    userPhotoUrl: String?,
+    userDisplayName: String?,
+    onAccountClick: () -> Unit
+) {
     val brand = LocalLaLunaBrandColors.current
     Box(
         modifier = Modifier
@@ -325,6 +336,40 @@ private fun StudioHeroBanner() {
                     radius = size.width * 0.45f
                 )
             )
+        }
+        // Signed-in Google Account avatar trigger in top-right safe area
+        IconButton(
+            onClick = onAccountClick,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 38.dp, end = 14.dp)
+                .minimumInteractiveComponentSize()
+                .testTag("studio_account_button")
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(brand.charredWoodElevated)
+                    .border(1.5.dp, brand.amberGold.copy(alpha = 0.75f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!userPhotoUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = userPhotoUrl,
+                        contentDescription = stringResource(R.string.auth_account_menu_cd),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    val initial = userDisplayName?.firstOrNull()?.uppercaseChar()?.toString() ?: "L"
+                    Text(
+                        text = initial,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = brand.amberSoft
+                    )
+                }
+            }
         }
         Column(
             modifier = Modifier

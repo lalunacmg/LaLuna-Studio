@@ -8,8 +8,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -33,10 +36,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -44,9 +53,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
+import com.example.auth.signOutGoogle
+import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BrandKitScreen
 import com.example.ui.screens.GalleryScreen
 import com.example.ui.screens.PosterDetailScreen
@@ -55,6 +67,10 @@ import com.example.ui.theme.LaLunaStudioTheme
 import com.example.ui.theme.LocalLaLunaBrandColors
 import com.example.viewmodel.AppTab
 import com.example.viewmodel.PosterStudioViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -71,22 +87,62 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LaLunaStudioTheme {
-                LaLunaStudioApp()
+                AppRoot()
             }
         }
     }
 }
 
 @Composable
+private fun AppRoot() {
+    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose {
+            Firebase.auth.removeAuthStateListener(listener)
+        }
+    }
+
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(
+            onAuthSuccess = {
+                currentUser = Firebase.auth.currentUser
+            }
+        )
+    } else {
+        // Key composition and ViewModel by uid so sign-out or account switch cleanly resets state
+        key(user.uid) {
+            val viewModel: PosterStudioViewModel = viewModel(key = user.uid)
+            LaLunaStudioApp(
+                currentUser = user,
+                viewModel = viewModel
+            )
+        }
+    }
+}
+
+@Composable
 private fun LaLunaStudioApp(
-    viewModel: PosterStudioViewModel = viewModel()
+    currentUser: FirebaseUser,
+    viewModel: PosterStudioViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val brand = LocalLaLunaBrandColors.current
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val credentialManager = remember(context) { CredentialManager.create(context) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    var showAccountDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentUser.uid) {
+        viewModel.refreshAuthEntitlement(currentUser)
+    }
 
     val captionCopiedMsg = stringResource(R.string.snackbar_caption_copied)
     val savedPhotosMsg = stringResource(R.string.snackbar_saved_photos)
@@ -99,6 +155,72 @@ private fun LaLunaStudioApp(
         coroutineScope.launch {
             snackbarHostState.showSnackbar(msg)
         }
+    }
+
+    fun performSignOut() {
+        showAccountDialog = false
+        signOutGoogle(
+            credentialManager = credentialManager,
+            scope = coroutineScope
+        )
+    }
+
+    if (showAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showAccountDialog = false },
+            containerColor = brand.charredWoodElevated,
+            title = {
+                Text(
+                    text = stringResource(R.string.auth_signed_in_as),
+                    color = brand.amberSoft,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = currentUser.displayName?.takeIf { it.isNotBlank() } ?: "Google User",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = brand.warmIvory
+                    )
+                    if (!currentUser.email.isNullOrBlank()) {
+                        Text(
+                            text = currentUser.email.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = brand.latteMuted
+                        )
+                    }
+                    Text(
+                        text = if (uiState.hasVerifiedGeminiClaim) {
+                            "Engine: Nano Banana 3 (Verified subscription claim)"
+                        } else {
+                            "Engine: ${uiState.qualityModel.modelName} (Firebase project billing)"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (uiState.hasVerifiedGeminiClaim) brand.herbBright else brand.amberSoft
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = ::performSignOut,
+                    modifier = Modifier.testTag("account_dialog_sign_out_button")
+                ) {
+                    Text(
+                        text = stringResource(R.string.auth_sign_out),
+                        color = brand.flameBright
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccountDialog = false }) {
+                    Text(
+                        text = stringResource(R.string.action_dismiss),
+                        color = brand.warmIvory
+                    )
+                }
+            }
+        )
     }
 
     // Handle back navigation on secondary tabs cleanly
@@ -200,7 +322,10 @@ private fun LaLunaStudioApp(
                                 onCopyCaption = { caption ->
                                     clipboard.setText(AnnotatedString(caption))
                                     showMessage(captionCopiedMsg)
-                                }
+                                },
+                                userPhotoUrl = currentUser.photoUrl?.toString(),
+                                userDisplayName = currentUser.displayName,
+                                onAccountClick = { showAccountDialog = true }
                             )
                             AppTab.GALLERY -> GalleryScreen(
                                 posters = uiState.savedPosters,
@@ -223,7 +348,11 @@ private fun LaLunaStudioApp(
                                 onCopyHex = { hex ->
                                     clipboard.setText(AnnotatedString(hex))
                                     showMessage("$hexCopiedMsg ($hex)")
-                                }
+                                },
+                                userDisplayName = currentUser.displayName,
+                                userEmail = currentUser.email,
+                                userPhotoUrl = currentUser.photoUrl?.toString(),
+                                onSignOut = ::performSignOut
                             )
                         }
                     }

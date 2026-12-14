@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
@@ -76,6 +77,10 @@ fun BrandKitScreen(
     onReplaceAsset: (BrandAssetType, Uri) -> Unit,
     onResetAsset: (BrandAssetType) -> Unit,
     onCopyHex: (String) -> Unit,
+    userDisplayName: String? = null,
+    userEmail: String? = null,
+    userPhotoUrl: String? = null,
+    onSignOut: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val brand = LocalLaLunaBrandColors.current
@@ -128,6 +133,80 @@ fun BrandKitScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = brand.latteMuted
                     )
+                }
+            }
+
+            item(key = "google_account") {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = brand.charredWood),
+                    border = BorderStroke(1.dp, brand.amberGold.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(brand.charredWoodElevated)
+                                .border(1.dp, brand.amberGold.copy(alpha = 0.6f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!userPhotoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = userPhotoUrl,
+                                    contentDescription = userDisplayName ?: stringResource(R.string.auth_account_section),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Text(
+                                    text = userDisplayName?.firstOrNull()?.uppercaseChar()?.toString() ?: "G",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = brand.amberSoft
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = userDisplayName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.auth_account_section),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = brand.warmIvory
+                            )
+                            if (!userEmail.isNullOrBlank()) {
+                                Text(
+                                    text = userEmail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = brand.latteMuted
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onSignOut,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, brand.flameOrange.copy(alpha = 0.55f)),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.testTag("brand_kit_sign_out_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = null,
+                                tint = brand.flameBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.auth_sign_out),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = brand.flameBright
+                            )
+                        }
+                    }
                 }
             }
 

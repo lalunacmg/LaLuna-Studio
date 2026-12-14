@@ -251,8 +251,14 @@ class LaLunaPosterEngine {
 
         // Fail over across supported Nano Banana image models on transient quota/429/503/timeout
         val candidateModels = when (qualityModel) {
+            ImageQualityModel.NANO_BANANA_3 -> listOf(
+                ImageQualityModel.NANO_BANANA_3.modelName,
+                ImageQualityModel.FAST.modelName,
+                ImageQualityModel.LITE.modelName
+            )
             ImageQualityModel.PRO -> listOf(
                 ImageQualityModel.PRO.modelName,
+                ImageQualityModel.NANO_BANANA_3.modelName,
                 ImageQualityModel.FAST.modelName,
                 ImageQualityModel.LITE.modelName
             )
@@ -317,8 +323,10 @@ class LaLunaPosterEngine {
                 .setAspectRatio(aspectRatio.toSdkAspectRatio())
                 .setImageSize(ImageSize.SIZE_1K)
                 .build()
-            if (modelName == ImageQualityModel.FAST.modelName) {
-                // gemini-nano-banana-2.1 supports MINIMAL thinking for lower token usage and faster output
+            if (modelName == ImageQualityModel.FAST.modelName ||
+                modelName == ImageQualityModel.NANO_BANANA_3.modelName
+            ) {
+                // gemini-nano-banana-3 and gemini-nano-banana-2.1 support MINIMAL thinking for lower latency
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = ThinkingLevel.MINIMAL
                 }

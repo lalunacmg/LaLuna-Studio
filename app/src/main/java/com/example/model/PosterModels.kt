@@ -101,6 +101,7 @@ enum class ImageQualityModel(
 ) {
     LITE("gemini-3.1-flash-lite-image", R.string.option_model_lite),
     FAST("gemini-nano-banana-2.1", R.string.option_model_fast),
+    NANO_BANANA_3("gemini-nano-banana-3", R.string.option_model_nb3),
     PRO("gemini-3-pro-image", R.string.option_model_pro)
 }
 
